@@ -3,7 +3,7 @@ script_description("Assistant for mappers")
 script_dependencies('imgui', 'lib.samp.events')
 script_properties("work-in-pause")
 script_url("https://github.com/ins1x/MappingToolkit")
-script_version("4.26") -- RC 1
+script_version("4.27") -- RC 1
 -- support sa-mp versions depends on SAMPFUNCS (0.3.7-R1, 0.3.7-R3-1, 0.3.7-R5, 0.3.DL)
 -- script_moonloader(16) moonloader v.0.26 
 -- editor options: tabsize 3, Unix (LF), encoding Windows-1251
@@ -15,6 +15,7 @@ script_version("4.26") -- RC 1
 -- The toolkit provides additional functions for working with textures and objects,
 -- fixes some game bugs, supplements server commands and dialogs.
 -- More information on the toolkit's capabilities is on the wiki. 
+-- Website: https://training-sandbox.com IP:play.training-sandbox.com:7777
 
 local sampev = require 'lib.samp.events'
 local imgui = require 'imgui'
@@ -859,7 +860,7 @@ local editmodes = {
 }
 
 local trainingGamemodes = {
-   "Deathmatch", "WoT", "GunGame", "Copchase", "Derby", "Soccer"
+   "Deathmatch", "WoT", "GunGame", "Copchase", "Derby", "Soccer", "Prop-Hunt"
 }
 
 local cbActivationItemsList = {
@@ -5848,7 +5849,7 @@ function imgui.OnDrawFrame()
                imgui.Spacing()
                imgui.Text(u8"Помощь по системе текстдравов:")
                imgui.SameLine()
-               imgui.Link("https://forum.training-server.com/d/19134-pomosch-v-textdraw", "forum.training-server.com")
+               imgui.Link("https://forum.training-sandbox.com/d/19134-pomosch-v-textdraw", "forum.training-server.com")
                
                imgui.Spacing()
                local exportText = ""
@@ -6919,11 +6920,11 @@ function imgui.OnDrawFrame()
                u8"Очередность вызова (Сallbacks-sequence)",
             }
             local docUrls = {
-               "https://forum.training-server.com/d/6166-kollbeki-wiki",
-               "https://forum.training-server.com/d/22176-spisok-tekstovyh-funktsiy-i-kollbekov",
-               "https://forum.training-server.com/d/22204-cpisok-tekstovyh-funktsiy-i-kollbekov-na-klassicheskom-tekstovom-dvizhke",
-               "https://forum.training-server.com/d/22175-sravnenie-dvizhkov-tekstovyh-funktsiy",
-               "https://forum.training-server.com/d/14526-triger-bloki-i-princip-ix-raboty",
+               "https://forum.training-sandbox.com/d/6166-kollbeki-wiki",
+               "https://forum.training-sandbox.com/d/22176-spisok-tekstovyh-funktsiy-i-kollbekov",
+               "https://forum.training-sandbox.com/d/22204-cpisok-tekstovyh-funktsiy-i-kollbekov-na-klassicheskom-tekstovom-dvizhke",
+               "https://forum.training-sandbox.com/d/22175-sravnenie-dvizhkov-tekstovyh-funktsiy",
+               "https://forum.training-sandbox.com/d/14526-triger-bloki-i-princip-ix-raboty",
                "https://open.mp/docs/scripting/callbacks/OnActorStreamIn",
                "https://open.mp/docs/scripting/resources/callbacks-sequence",
             }
@@ -7448,7 +7449,7 @@ function imgui.OnDrawFrame()
          imgui.Spacing()
             imgui.Text(u8"Обсуждение и предложения по улучшению на форуме:")
             imgui.SameLine()
-            imgui.Link("https://forum.training-server.com/d/19708-luamappingtoolkit/", "TRAINING-SANDBOX")
+            imgui.Link("https://forum.training-sandbox.com/d/19708-luamappingtoolkit/", "TRAINING-SANDBOX")
             
             imgui.Text(u8"Скачать тулкит с GitHub:")
             imgui.SameLine()
@@ -7538,7 +7539,7 @@ function imgui.OnDrawFrame()
             
             if imgui.TooltipButton(u8"Сообщить на форуме TRAINING", imgui.ImVec2(200, 25), u8"Нашли баг? сообщите на форуме") then
                sampAddChatMessage("Сейчас вас перенаправит на форум TRAINING SANDBOX", -1)
-               os.execute('explorer "https://forum.training-server.com/d/19708-luamappingtoolkit/"')
+               os.execute('explorer "https://forum.training-sandbox.com/d/19708-luamappingtoolkit/"')
             end
          end
          imgui.Spacing()
@@ -10404,7 +10405,7 @@ function imgui.OnDrawFrame()
          elseif tabmenu.favorites == 4 then
             imgui.TextColoredRGB("Текстовые функции:")
             imgui.SameLine()
-            imgui.Link("https://forum.training-server.com/d/19980-spisok-tekstovyh-funktsiy-wiki/21", u8"Вики с TRAINING-FORUM")
+            imgui.Link("https://forum.training-sandbox.com/d/19980-spisok-tekstovyh-funktsiy-wiki/21", u8"Вики с TRAINING-FORUM")
          end
          
          --if tabmenu.favorites ~= 3 then
@@ -14076,6 +14077,14 @@ function sampev.onServerMessage(color, text)
             return {color, newtext}
          end
       end
+      if text:find('[SERVER].+Object created: (%d+)') then
+         LastObject.localid = text:match('Object created: (%d+)')
+         if LastData.lastModel then
+            local objectName = tostring(sampObjectModelNames[LastData.lastModel])
+            local newtext = ("%s (%s)"):format(text, objectName)
+            return {color, newtext}
+         end
+      end
       
       if text:find('[SERVER].+Создан action: (%d+)') then
          LastData.lastAction = text:match('Создан action: (%d+)')
@@ -14141,6 +14150,9 @@ function sampev.onServerMessage(color, text)
             -- local newtext = ("%s (%s)"):format(text, objectName)
             -- return {color, newtext}
          -- end
+      end
+      if text:find('[SERVER].+Object deleted: (%d+)') then
+         LastObject.localid = nil
       end
       
       if text:find('[SERVER].+Проход (%d+) успешно создан') then
@@ -14410,6 +14422,8 @@ function sampev.onSendCommand(command)
          LastData.lastMinigame = 5
       elseif command:find("^/soccer") then
          LastData.lastMinigame = 6
+      elseif command:find("^/hideandseek") or command:find("^/hns") or command:find("^/hs") or command:find("^/prop") then
+         LastData.lastMinigame = 7
       end
    end
    
