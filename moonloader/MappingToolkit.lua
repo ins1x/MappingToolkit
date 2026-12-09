@@ -3,7 +3,7 @@ script_description("Assistant for mappers")
 script_dependencies('imgui', 'lib.samp.events')
 script_properties("work-in-pause")
 script_url("https://github.com/ins1x/MappingToolkit")
-script_version("4.27") -- RC 1
+script_version("4.27") -- RC 2
 -- support sa-mp versions depends on SAMPFUNCS (0.3.7-R1, 0.3.7-R3-1, 0.3.7-R5, 0.3.DL)
 -- script_moonloader(16) moonloader v.0.26 
 -- editor options: tabsize 3, Unix (LF), encoding Windows-1251
@@ -860,7 +860,7 @@ local editmodes = {
 }
 
 local trainingGamemodes = {
-   "Deathmatch", "WoT", "GunGame", "Copchase", "Derby", "Soccer", "Prop-Hunt"
+   "DeathMatch", "World of Tanks", "GunGame", "CopChase", "Derby", "Football", "Hide and Seek"
 }
 
 local cbActivationItemsList = {
@@ -12350,6 +12350,24 @@ function sampev.onSendDialogResponse(dialogId, button, listboxId, input)
    -- TIP: All Training dialogId has id 32700
    if isTrainingSandbox and dialogId == 32700 then
       
+      if LastData.lastDialogTitle then
+         if LastData.lastDialogTitle:find("Hide and Seek") and button == 1 then
+            LastData.lastMinigame = 7
+         end
+         
+         if LastData.lastDialogTitle:find("CopChase") and button == 1 then
+            LastData.lastMinigame = 4
+         end
+      end
+      
+      if LastData.lastDialogStyle == 5 and button == 1 then
+         for k, v in ipairs(trainingGamemodes) do
+            if input:find(v) then
+               LastData.lastMinigame = k
+            end
+         end
+      end
+      
       if button == 0 then 
          dialoghook.editdialog = false
          dialoghook.animlist = false
@@ -12876,6 +12894,7 @@ function sampev.onSendDialogResponse(dialogId, button, listboxId, input)
             end
          end
       end
+      
       
       if ini.settings.cberrorwarnings and
       listboxId == 65535 and button == 1 then
@@ -14022,9 +14041,10 @@ function sampev.onServerMessage(color, text)
          WorldJoinInit()
       end
       
-      if text:find("[SERVER].+Вы присоединились к лобби") then
-         LastData.lastMinigame = 4
-      end
+      -- if text:find("[SERVER].+Вы присоединились к лобби") 
+      -- or text:find("[SERVER].+Your joined lobby") then
+         -- LastData.lastMinigame = 4
+      -- end
       
       --if text:find("[SERVER].+Данный игрок ограничил круг лиц, которые могут подключаться") then
       
@@ -14422,8 +14442,8 @@ function sampev.onSendCommand(command)
          LastData.lastMinigame = 5
       elseif command:find("^/soccer") then
          LastData.lastMinigame = 6
-      elseif command:find("^/hideandseek") or command:find("^/hns") or command:find("^/hs") or command:find("^/prop") then
-         LastData.lastMinigame = 7
+      -- elseif command:find("^/hideandseek") or command:find("^/hns") or command:find("^/hs") or command:find("^/prop") then
+         -- LastData.lastMinigame = 7
       end
    end
    
@@ -14464,6 +14484,12 @@ function sampev.onSendCommand(command)
             sampAddChatMessage("[SCRIPT]: {FFFFFF}Укажите время от 0 до 12", 0x0FF6600)
          end
          return false
+      end
+   end
+   
+   if isTrainingSandbox then
+      if command:find("^/lang") then
+         sampAddChatMessage("[SCRIPT]: {FFFFFF}The script works correctly only with {FF6600}Russian{FFFFFF} and {FF6600}English{FFFFFF}", 0x0FF6600)
       end
    end
    
